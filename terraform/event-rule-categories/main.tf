@@ -6,7 +6,7 @@ locals {
   function_name             = "${var.project}-lambda-event-rule-categories-${var.stage}-01"
   rule_name                 = "${var.project}-rule-categories-${var.stage}"
   event_bus_name            = "${var.project}-event-bus-${var.stage}"
-  dynamodb_table_categories = "${var.project}-tbl-categories-${var.stage}"
+  dynamodb_table_categories = "${var.project}-tbl-categories-read-${var.stage}"
   dynamodb_table_products   = "${var.project}-tbl-products-${var.stage}"
 }
 
