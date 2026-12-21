@@ -58,3 +58,18 @@ output "api_categories_url" {
   description = "URL base del API REST de categorías"
   value       = "${aws_api_gateway_stage.categories.invoke_url}/categories"
 }
+
+output "event_rule_tenants_lambda_name" {
+  description = "Nombre de la Lambda event-rule-tenants"
+  value       = module.event_rule_tenants.lambda_name
+}
+
+output "get_dynamodb_tenant_by_domain_lambda_name" {
+  description = "Nombre de la Lambda get-dynamodb-tenant-by-domain"
+  value       = module.get_dynamodb_tenant_by_domain.lambda_name
+}
+
+output "api_tenants_url" {
+  description = "URL base del API pública de tenants (<url>/tenants/by-domain?domain=)"
+  value       = aws_api_gateway_stage.tenants.invoke_url
+}

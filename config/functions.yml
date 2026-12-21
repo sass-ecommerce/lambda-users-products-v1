@@ -83,3 +83,19 @@ dynamodbCategories:
     - httpApi:
         path: /categories
         method: get
+
+eventBridgeTenants:
+  handler: src/event-rule-tenants/index.eventBridgeTenants
+  description: EventBridge rule trigger — projects tenant events into the tenants read table
+  events:
+    - httpApi:
+        path: /eventbridge-tenants
+        method: post
+
+dynamodbTenantByDomain:
+  handler: src/get-dynamodb-tenant-by-domain/index.dynamodbTenantByDomain
+  description: HTTP GET handler — resolves a store by its domain (public)
+  events:
+    - httpApi:
+        path: /tenants/by-domain
+        method: get

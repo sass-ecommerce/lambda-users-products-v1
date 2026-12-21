@@ -1,0 +1,72 @@
+openapi: "3.0.1"
+info:
+  title: "${api_name}"
+  description: >-
+    Lectura pública de tenants para customer-web. Mismo contrato que
+    /api/tenants/by-domain del backend Nest (formato { code, message, errors }).
+  version: "1.0"
+
+x-amazon-apigateway-gateway-responses:
+  MISSING_AUTHENTICATION_TOKEN:
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  RESOURCE_NOT_FOUND:
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  THROTTLED:
+    statusCode: 429
+    responseTemplates:
+      application/json: '{"code": 429, "message": "Too many requests", "errors": null}'
+  DEFAULT_5XX:
+    responseTemplates:
+      application/json: '{"code": 500, "message": "Internal server error", "errors": null}'
+
+paths:
+  /tenants/by-domain:
+    get:
+      summary: Resuelve una tienda por su dominio (tenantId, nombre y logo)
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tienda encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantByDomain"
+        "400":
+          description: Dominio vacío o inválido
+        "404":
+          description: Dominio inexistente (código 10)
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${lambda_invoke_uri}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    TenantByDomain:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            tenantId:
+              type: string
+            name:
+              type: string
+            logoUrl:
+              type: string
+              nullable: true
