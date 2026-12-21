@@ -6,8 +6,11 @@ export const eventBridgeTenants = async (event: TenantEvent): Promise<void> => {
 
   switch (event['detail-type']) {
     case 'tenant.created':
-    case 'tenant.updated': {
-      const written = await putTenantIfNewer(event.detail);
+    case 'tenant.updated':
+    case 'tenant.deleted': {
+      const written = await putTenantIfNewer(event.detail, {
+        deleted: event['detail-type'] === 'tenant.deleted',
+      });
       if (!written) {
         console.warn(
           `Evento descartado, la tabla ya tiene una versión más reciente: ${event.detail.domain} ${event.detail.updatedAt}`,

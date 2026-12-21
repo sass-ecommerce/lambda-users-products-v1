@@ -12,7 +12,10 @@ const TABLE_NAME = process.env.DYNAMODB_TABLE_TENANTS!;
  * lo guardado: EventBridge no garantiza el orden, y un reintento o un evento
  * viejo no deben pisar un cambio posterior. Devuelve false si se descartó.
  */
-export const putTenantIfNewer = async (detail: TenantDetail): Promise<boolean> => {
+export const putTenantIfNewer = async (
+  detail: TenantDetail,
+  options: { deleted?: boolean } = {},
+): Promise<boolean> => {
   try {
     await dynamo.send(
       new PutCommand({
@@ -24,6 +27,7 @@ export const putTenantIfNewer = async (detail: TenantDetail): Promise<boolean> =
           logoUrl: detail.logoUrl,
           createdAt: detail.createdAt,
           updatedAt: detail.updatedAt,
+          ...(options.deleted ? { deletedAt: detail.updatedAt } : {}),
         },
         ConditionExpression: 'attribute_not_exists(#domain) OR updatedAt <= :updatedAt',
         ExpressionAttributeNames: { '#domain': 'domain' },

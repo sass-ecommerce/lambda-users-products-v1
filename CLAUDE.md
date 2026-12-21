@@ -45,7 +45,7 @@ Lambda role ARN is read from SSM (`data.aws_ssm_parameter.lambda_role_arn`).
 
 ## Tenants (lectura pública)
 
-- `event-rule-tenants`: consume `tenant.created` / `tenant.updated` (source `ctv.tenants`, regla `ctv-rule-tenants-<env>`), publicados por `stream-tenants` de `lambda-tenants-v1`. El detail trae el tenant completo `{ tenantId, domain, name, logoUrl, createdAt, updatedAt }` y se guarda en `ctv-tbl-tenants-read-<env>` (clave `domain`). Solo escribe si el evento es más nuevo que lo guardado (`updatedAt`), porque EventBridge no garantiza el orden. El dominio no cambia nunca.
+- `event-rule-tenants`: consume `tenant.created`, `tenant.updated` y `tenant.deleted` (source `ctv.tenants`, regla `ctv-rule-tenants-<env>`), publicados por `stream-tenants` de `lambda-tenants-v1`. El detail trae el tenant completo `{ tenantId, domain, name, logoUrl, createdAt, updatedAt }` y se guarda en `ctv-tbl-tenants-read-<env>` (clave `domain`). Solo escribe si el evento es más nuevo que lo guardado (`updatedAt`), porque EventBridge no garantiza el orden. El dominio no cambia nunca. `tenant.deleted` deja la fila con `deletedAt` (marca) y `by-domain` responde 404.
 - `get-dynamodb-tenant-by-domain`: `GET /tenants/by-domain?domain=` en la API pública `ctv-api-tenants-public-<env>` (`terraform/api-gateway-tenants.tf`), sin authorizer. Mismo contrato que `/api/tenants/by-domain` de Nest, incluida la normalización del dominio y el formato de errores `{ code, message, errors }` (404 código 10). La API con authorizer es `ctv-api-tenants-<env>`, en `lambda-tenants-v1`.
 
 ## Key conventions

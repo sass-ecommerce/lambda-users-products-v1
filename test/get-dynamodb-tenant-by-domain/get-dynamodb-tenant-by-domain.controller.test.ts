@@ -56,7 +56,12 @@ describe('dynamodbTenantByDomain', () => {
     expect((await call({ domain: 'cafe' })).body.data.logoUrl).toBeNull();
   });
 
-  it('dominio inexistente → 404 código 10', async () => {
+  it('dominio inexistente o marcado como borrado → 404 código 10', async () => {
+    send.mockImplementation(async () => ({
+      Item: { domain: 'nada', tenantId: 't1', name: 'X', deletedAt: 'D' },
+    }));
+    expect((await call({ domain: 'nada' })).status).toBe(404);
+
     send.mockImplementation(async () => ({}));
     expect(await call({ domain: 'nada' })).toEqual({
       status: 404,

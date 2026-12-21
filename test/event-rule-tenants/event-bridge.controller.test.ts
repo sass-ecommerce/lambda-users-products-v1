@@ -60,8 +60,20 @@ describe('eventBridgeTenants', () => {
     await expect(eventBridgeTenants(event('tenant.created'))).rejects.toThrow('throttled');
   });
 
-  it('ignora tipos desconocidos', async () => {
+  it('tenant.deleted deja la fila marcada con deletedAt, con la misma condición', async () => {
+    send.mockImplementation(async () => ({}));
+
     await eventBridgeTenants(event('tenant.deleted'));
+
+    const command = send.mock.calls[0][0] as PutCommand;
+    expect(command.input.Item).toEqual({ ...detail, deletedAt: detail.updatedAt });
+    expect(command.input.ConditionExpression).toBe(
+      'attribute_not_exists(#domain) OR updatedAt <= :updatedAt',
+    );
+  });
+
+  it('ignora tipos desconocidos', async () => {
+    await eventBridgeTenants(event('tenant.moved'));
     expect(send).not.toHaveBeenCalled();
   });
 });
