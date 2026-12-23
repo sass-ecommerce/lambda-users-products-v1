@@ -13,13 +13,19 @@ export interface ProductCategoryTrace {
   category?: CategoryAncestor[];
 }
 
+// Products not deleted (tombstones are skipped).
 export const listProductCategoryTraces = async (
   tenantId: string,
-): Promise<ProductCategoryTrace[]> =>
-  (await queryAllByTenant(TABLE_NAME, tenantId, [
+): Promise<ProductCategoryTrace[]> => {
+  const items = (await queryAllByTenant(TABLE_NAME, tenantId, [
     'productId',
     'category',
-  ])) as ProductCategoryTrace[];
+    'deletedAt',
+  ])) as (ProductCategoryTrace & { deletedAt?: string })[];
+  return items
+    .filter((item) => !item.deletedAt)
+    .map(({ productId, category }) => ({ productId, category }));
+};
 
 export const updateProductCategoryTrace = async (
   tenantId: string,
@@ -32,8 +38,8 @@ export const updateProductCategoryTrace = async (
         TableName: TABLE_NAME,
         Key: { tenantId, productId },
         UpdateExpression: 'SET #category = :category',
-        // Never recreate a product deleted while the rename was running.
-        ConditionExpression: 'attribute_exists(productId)',
+        // Never recreate a product, nor touch one deleted (a tombstone).
+        ConditionExpression: 'attribute_exists(productId) AND attribute_not_exists(deletedAt)',
         ExpressionAttributeNames: { '#category': 'category' },
         ExpressionAttributeValues: { ':category': category },
       }),

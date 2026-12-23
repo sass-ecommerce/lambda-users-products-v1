@@ -1,10 +1,5 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import {
-  DeleteCommand,
-  DynamoDBDocumentClient,
-  GetCommand,
-  UpdateCommand,
-} from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ProductCreatedDetail, ProductImage, ProductUpdatedDetail } from '../event-bridge.types';
 
 const client = new DynamoDBClient({ region: process.env.REGION });
@@ -31,10 +26,12 @@ const setFields = (fields: Record<string, unknown>) => {
 const NOT_OLDER = 'attribute_not_exists(sourceUpdatedAt) OR sourceUpdatedAt <= :version';
 
 // An update rather than a put, so a redelivered product.created never wipes the
-// images (and createdAt) that later events already stored. Returns false when a
-// newer version is already stored.
+// images (and createdAt) that later events already stored. The images in the
+// event replace the stored ones (the guard keeps them from being older); Nest
+// sent none, so then the stored ones stay. Returns false when a newer version
+// (or the deletion) is already stored.
 export const putProduct = async (detail: ProductCreatedDetail): Promise<boolean> => {
-  const { tenantId, productId, createdAt, ...fields } = detail;
+  const { tenantId, productId, createdAt, images, ...fields } = detail;
   const set = setFields(fields);
   // Older backends send no createdAt: stored unguarded, as before.
   const guarded = createdAt !== undefined;
@@ -46,7 +43,7 @@ export const putProduct = async (detail: ProductCreatedDetail): Promise<boolean>
         Key: { tenantId, productId },
         UpdateExpression: `SET ${[
           ...set.assignments,
-          'images = if_not_exists(images, :images)',
+          images ? 'images = :images' : 'images = if_not_exists(images, :images)',
           'createdAt = if_not_exists(createdAt, :createdAt)',
           ...(guarded ? ['sourceUpdatedAt = :version'] : []),
         ].join(', ')}`,
@@ -54,7 +51,7 @@ export const putProduct = async (detail: ProductCreatedDetail): Promise<boolean>
         ExpressionAttributeNames: set.names,
         ExpressionAttributeValues: {
           ...set.values,
-          ':images': [],
+          ':images': images ?? [],
           ':createdAt': createdAt ?? new Date().toISOString(),
           ...(guarded ? { ':version': createdAt } : {}),
         },
@@ -67,6 +64,7 @@ export const putProduct = async (detail: ProductCreatedDetail): Promise<boolean>
   }
 };
 
+// Legacy (product.image.added).
 export const getProduct = async (tenantId: string, productId: string) => {
   const { Item } = await dynamo.send(
     new GetCommand({
@@ -77,13 +75,30 @@ export const getProduct = async (tenantId: string, productId: string) => {
   return Item;
 };
 
-export const deleteProduct = async (tenantId: string, productId: string): Promise<void> => {
-  await dynamo.send(
-    new DeleteCommand({
-      TableName: TABLE_NAME,
-      Key: { tenantId, productId },
-    }),
-  );
+// Keeps a tombstone (deletedAt) instead of deleting the item, so a product.created
+// or product.updated delivered late never brings the product back: their
+// version is older than the deletion. The readers and the category counts skip
+// tombstones. Returns false when a newer version is already stored.
+export const markProductDeleted = async (
+  tenantId: string,
+  productId: string,
+  deletedAt: string,
+): Promise<boolean> => {
+  try {
+    await dynamo.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: { tenantId, productId },
+        UpdateExpression: 'SET deletedAt = :version, sourceUpdatedAt = :version',
+        ConditionExpression: NOT_OLDER,
+        ExpressionAttributeValues: { ':version': deletedAt },
+      }),
+    );
+    return true;
+  } catch (error) {
+    if (isConditionalCheckFailed(error)) return false;
+    throw error;
+  }
 };
 
 // Applies a full snapshot from product.updated. Skips it (returns false) when
@@ -102,7 +117,7 @@ export const updateProduct = async (
         TableName: TABLE_NAME,
         Key: { tenantId, productId },
         UpdateExpression: `SET ${[...set.assignments, 'sourceUpdatedAt = :version'].join(', ')}`,
-        ConditionExpression: `attribute_exists(productId) AND (${NOT_OLDER})`,
+        ConditionExpression: `attribute_exists(productId) AND attribute_not_exists(deletedAt) AND (${NOT_OLDER})`,
         ExpressionAttributeNames: set.names,
         ExpressionAttributeValues: { ...set.values, ':version': fields.updatedAt },
       }),
@@ -114,21 +129,26 @@ export const updateProduct = async (
   }
 };
 
-// Legacy (product.image.added).
+// Legacy (product.image.added). Skips deleted products.
 export const updateProductImages = async (
   tenantId: string,
   productId: string,
   images: ProductImage[],
 ): Promise<void> => {
-  await dynamo.send(
-    new UpdateCommand({
-      TableName: TABLE_NAME,
-      Key: { tenantId, productId },
-      UpdateExpression: 'SET images = :images, updatedAt = :updatedAt',
-      ExpressionAttributeValues: {
-        ':images': images,
-        ':updatedAt': new Date().toISOString(),
-      },
-    }),
-  );
+  try {
+    await dynamo.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: { tenantId, productId },
+        UpdateExpression: 'SET images = :images, updatedAt = :updatedAt',
+        ConditionExpression: 'attribute_exists(productId) AND attribute_not_exists(deletedAt)',
+        ExpressionAttributeValues: {
+          ':images': images,
+          ':updatedAt': new Date().toISOString(),
+        },
+      }),
+    );
+  } catch (error) {
+    if (!isConditionalCheckFailed(error)) throw error;
+  }
 };

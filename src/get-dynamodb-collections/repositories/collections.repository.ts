@@ -15,7 +15,8 @@ export const getCollectionById = async (tenantId: string, collectionId: string) 
     }),
   );
 
-  return Item;
+  // Deleted ones stay as a tombstone (deletedAt) in the read table.
+  return Item && !Item.deletedAt ? Item : undefined;
 };
 
 export const queryCollectionsByTenant = async (
@@ -27,6 +28,9 @@ export const queryCollectionsByTenant = async (
     new QueryCommand({
       TableName: TABLE_NAME,
       KeyConditionExpression: 'tenantId = :tenantId',
+      // Skips tombstones. DynamoDB filters after Limit: a page can come back
+      // shorter (even empty) while nextToken still points to the rest.
+      FilterExpression: 'attribute_not_exists(deletedAt)',
       ExpressionAttributeValues: { ':tenantId': tenantId },
       Limit: limit,
       ExclusiveStartKey: exclusiveStartKey,

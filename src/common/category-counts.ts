@@ -19,18 +19,20 @@ type Item = Record<string, NativeAttributeValue>;
 
 export interface CountableProduct {
   isActive?: boolean;
+  // Tombstone of a deleted product (see event-rule-products).
+  deletedAt?: string;
   category?: { id: string }[];
 }
 
 // A product's `category` holds its whole ancestor chain (root → leaf), so each
-// active product counts towards its category and every ancestor of it.
+// active, not deleted product counts towards its category and every ancestor of it.
 export const countActiveProductsByCategory = (
   products: CountableProduct[],
 ): Map<string, number> => {
   const counts = new Map<string, number>();
 
   for (const product of products) {
-    if (product.isActive === false) continue;
+    if (product.isActive === false || product.deletedAt) continue;
 
     const categoryIds = new Set((product.category ?? []).map((c) => c.id));
     for (const id of categoryIds) {
@@ -74,7 +76,7 @@ export const queryAllByTenant = async (
 // when EventBridge delivers events out of order or more than once.
 export const recalculateCategoryCounts = async (tenantId: string): Promise<void> => {
   const [products, categories] = await Promise.all([
-    queryAllByTenant(PRODUCTS_TABLE, tenantId, ['isActive', 'category']),
+    queryAllByTenant(PRODUCTS_TABLE, tenantId, ['isActive', 'category', 'deletedAt']),
     queryAllByTenant(CATEGORIES_TABLE, tenantId, ['categoryId', 'productCount']),
   ]);
 
