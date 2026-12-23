@@ -36,9 +36,8 @@ Other key files:
 
 The `terraform/` directory manages the AWS resources. The primary deploy path for production is Terraform (not `serverless deploy`):
 
-- **`terraform/main.tf`** — root module; instantiates child modules: `pre-signup`, `post-confirmation`, `pre-token`
-- **`terraform/cognito.tf`** — imports the existing Cognito user pool (via `data.aws_cognito_user_pools`) and wires the three Cognito Lambda triggers; uses `lifecycle.ignore_changes` to avoid conflicts with console-managed pool settings
-- **`terraform/locals.tf`** — maps stage names (`dev`/`staging`/`prod`) to backend Railway URLs
+- **`terraform/main.tf`** — root module; instantiates the event-rule and get-dynamodb child modules
+- **`terraform/cognito-triggers-removed.tf`** — `removed { destroy = false }` blocks: the Cognito user pool and the 4 Cognito triggers (pre-signup, post-confirmation, post-authentication, pre-token) left this state without being destroyed and are managed by `lambda-cognito-triggers-v1`. Keep these blocks; never re-add the user pool here. The trigger code under `src/trigger-*` is no longer deployed from this repo and is removed in the phase 3 cleanup.
 - **`terraform/<module>/`** — each child module defines the Lambda function resource, IAM permission for Cognito/S3 to invoke it, and any event source mappings
 
 Lambda role ARN is read from SSM (`data.aws_ssm_parameter.lambda_role_arn`).
