@@ -7,7 +7,7 @@ export const addProductImages = async (detail: ProductImageDetail): Promise<void
 
   const product = await getProduct(tenantId, productId);
 
-  if (!product) {
+  if (!product || product.deletedAt) {
     console.log(JSON.stringify({ message: 'product not found', tenantId, productId }));
     return;
   }

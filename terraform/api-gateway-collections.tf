@@ -1,5 +1,5 @@
 locals {
-  collections_api_name          = "${local.project}-api-collections-${local.stage}"
+  collections_api_name          = "${local.project}-api-collections-public-${local.stage}"
   collections_lambda_invoke_uri = "arn:aws:apigateway:${var.aws_region}:lambda:path/2015-03-31/functions/${module.get_dynamodb_collections.lambda_arn}/invocations"
   collections_api_body = templatefile("${path.module}/api-gateway-collections.yaml", {
     api_name          = local.collections_api_name
@@ -9,7 +9,7 @@ locals {
 
 resource "aws_api_gateway_rest_api" "collections" {
   name        = local.collections_api_name
-  description = "API REST para consultar colecciones desde DynamoDB"
+  description = "API REST pública (tienda) para consultar colecciones desde DynamoDB"
   body        = local.collections_api_body
 
   tags = local.tags

@@ -19,9 +19,10 @@ describe('countActiveProductsByCategory', () => {
     expect(Object.fromEntries(counts)).toEqual({ ropa: 2, polos: 1, calzado: 1 });
   });
 
-  it('ignores inactive products and products without category', () => {
+  it('ignores inactive, deleted and uncategorized products', () => {
     const counts = countActiveProductsByCategory([
       { isActive: false, category: [ropa, polos] },
+      { isActive: true, category: [ropa], deletedAt: '2026-10-13T11:00:00.000Z' },
       { isActive: true },
     ]);
 

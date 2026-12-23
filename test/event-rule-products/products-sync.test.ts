@@ -1,5 +1,6 @@
 import { DynamoDBDocumentClient, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { createProduct } from '../../src/event-rule-products/services/product-created.service';
+import { removeProduct } from '../../src/event-rule-products/services/product-deleted.service';
 import { updateProductDetails } from '../../src/event-rule-products/services/product-updated.service';
 import {
   ProductCreatedDetail,
@@ -76,6 +77,20 @@ describe('product.created', () => {
     expect(Object.values(input.ExpressionAttributeNames!)).not.toContain('productId');
   });
 
+  it('stores the images sent by lambda-products-v1 instead of keeping the stored ones', async () => {
+    send.mockResolvedValue({} as never);
+    const images = [image('a', true, 0)];
+
+    await createProduct({ ...created, images });
+
+    const input = lastCommand();
+    expect(input.UpdateExpression).toContain('images = :images');
+    expect(input.UpdateExpression).not.toContain('if_not_exists(images');
+    expect(input.ExpressionAttributeValues![':images']).toEqual(images);
+    // A single assignment per path: DynamoDB rejects overlapping ones.
+    expect(Object.values(input.ExpressionAttributeNames!)).not.toContain('images');
+  });
+
   it('is skipped when the product already has a newer edit', async () => {
     send.mockRejectedValue(conditionalCheckFailed() as never);
 
@@ -111,7 +126,7 @@ describe('product.updated', () => {
     await updateProductDetails(updated);
 
     expect(lastCommand().ConditionExpression).toBe(
-      'attribute_exists(productId) AND (attribute_not_exists(sourceUpdatedAt) OR sourceUpdatedAt <= :version)',
+      'attribute_exists(productId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(sourceUpdatedAt) OR sourceUpdatedAt <= :version)',
     );
   });
 
@@ -134,5 +149,31 @@ describe('product.updated', () => {
 
     expect(valueOf('images')).toBeUndefined();
     expect(Object.values(lastCommand().ExpressionAttributeValues!)).not.toContain(undefined);
+  });
+});
+
+describe('product.deleted', () => {
+  it('keeps a tombstone versioned by deletedAt instead of deleting the item', async () => {
+    send.mockResolvedValue({} as never);
+
+    await removeProduct({ tenantId: 't1', productId: 'p1', deletedAt: '2026-10-13T11:00:00.000Z' });
+
+    const input = lastCommand();
+    expect(send.mock.calls[0][0]).toBeInstanceOf(UpdateCommand);
+    expect(input).toMatchObject({
+      Key: { tenantId: 't1', productId: 'p1' },
+      UpdateExpression: 'SET deletedAt = :version, sourceUpdatedAt = :version',
+      ConditionExpression: 'attribute_not_exists(sourceUpdatedAt) OR sourceUpdatedAt <= :version',
+      ExpressionAttributeValues: { ':version': '2026-10-13T11:00:00.000Z' },
+    });
+  });
+
+  it('uses now for Nest events (no deletedAt) and skips when a newer version is stored', async () => {
+    send.mockResolvedValue({} as never);
+    await removeProduct({ tenantId: 't1', productId: 'p1' });
+    expect(lastCommand().ExpressionAttributeValues![':version']).toEqual(expect.any(String));
+
+    send.mockRejectedValue(conditionalCheckFailed() as never);
+    await expect(removeProduct({ tenantId: 't1', productId: 'p1' })).resolves.toBeUndefined();
   });
 });

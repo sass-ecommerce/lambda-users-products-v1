@@ -23,6 +23,9 @@ export interface ProductCreatedDetail {
   basePrice: number;
   isActive: boolean;
   attributes: ProductAttribute[];
+  // Sent by lambda-products-v1 (the initial load brings images); absent from
+  // the Nest backend's events, where they only came in product.updated.
+  images?: ProductImage[];
   // Absent from events published by backends older than the read-model guard.
   createdAt?: string;
 }
@@ -44,11 +47,16 @@ export interface ProductImageDetail {
 export interface ProductDeletedDetail {
   tenantId: string;
   productId: string;
+  // Sent by lambda-products-v1; absent from the Nest backend's events.
+  deletedAt?: string;
 }
 
 // A full snapshot of the product; `category` is only sent when it changed.
 // `images` (ordered, first = cover) is absent from older backends' events.
-export interface ProductUpdatedDetail extends Omit<ProductCreatedDetail, 'category' | 'createdAt'> {
+export interface ProductUpdatedDetail extends Omit<
+  ProductCreatedDetail,
+  'category' | 'images' | 'createdAt'
+> {
   category?: CategoryAncestor[];
   images?: ProductImage[];
   updatedAt: string;

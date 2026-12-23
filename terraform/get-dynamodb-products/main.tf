@@ -1,6 +1,6 @@
 locals {
   function_name           = "${var.project}-lambda-get-dynamodb-products-${var.stage}-01"
-  dynamodb_table_products = "${var.project}-tbl-products-${var.stage}"
+  dynamodb_table_products = "${var.project}-tbl-products-read-${var.stage}"
 }
 
 module "lambda" {
