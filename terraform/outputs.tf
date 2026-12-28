@@ -1,14 +1,3 @@
-output "event_rule_products_lambda_name" {
-  description = "Nombre de la Lambda event-rule-products"
-  value       = module.event_rule_products.lambda_name
-}
-
-output "event_rule_products_rule_arn" {
-  description = "ARN del EventBridge Rule de products"
-  value       = module.event_rule_products.event_rule_arn
-  sensitive   = true
-}
-
 output "get_dynamodb_products_lambda_name" {
   description = "Nombre de la Lambda get-dynamodb-products"
   value       = module.get_dynamodb_products.lambda_name
@@ -29,11 +18,6 @@ output "api_collections_url" {
   value       = "${aws_api_gateway_stage.collections.invoke_url}/collections"
 }
 
-output "event_rule_categories_lambda_name" {
-  description = "Nombre de la Lambda event-rule-categories"
-  value       = module.event_rule_categories.lambda_name
-}
-
 output "get_dynamodb_categories_lambda_name" {
   description = "Nombre de la Lambda get-dynamodb-categories"
   value       = module.get_dynamodb_categories.lambda_name
@@ -42,11 +26,6 @@ output "get_dynamodb_categories_lambda_name" {
 output "api_categories_url" {
   description = "URL base del API REST de categorías"
   value       = "${aws_api_gateway_stage.categories.invoke_url}/categories"
-}
-
-output "event_rule_tenants_lambda_name" {
-  description = "Nombre de la Lambda event-rule-tenants"
-  value       = module.event_rule_tenants.lambda_name
 }
 
 output "get_dynamodb_tenant_by_domain_lambda_name" {

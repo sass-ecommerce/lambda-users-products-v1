@@ -41,7 +41,7 @@ export const dynamodbTenantByDomain = async (
   }
 
   const tenant = await getTenantByDomain(domain);
-  // deletedAt: marca de tenant.deleted (ver event-rule-tenants).
+  // deletedAt: marca de tenant.deleted (event-rule-tenants, en lambda-event-rule-v1).
   if (!tenant || tenant.deletedAt) {
     return json(404, { code: 10, message: `Tenant '${domain}' not found`, errors: null });
   }
