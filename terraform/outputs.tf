@@ -8,32 +8,12 @@ output "get_dynamodb_collections_lambda_name" {
   value       = module.get_dynamodb_collections.lambda_name
 }
 
-output "api_products_url" {
-  description = "URL base del API REST de productos"
-  value       = "${aws_api_gateway_stage.this.invoke_url}/products"
-}
-
-output "api_collections_url" {
-  description = "URL base del API REST de colecciones"
-  value       = "${aws_api_gateway_stage.collections.invoke_url}/collections"
-}
-
 output "get_dynamodb_categories_lambda_name" {
   description = "Nombre de la Lambda get-dynamodb-categories"
   value       = module.get_dynamodb_categories.lambda_name
 }
 
-output "api_categories_url" {
-  description = "URL base del API REST de categorías"
-  value       = "${aws_api_gateway_stage.categories.invoke_url}/categories"
-}
-
 output "get_dynamodb_tenant_by_domain_lambda_name" {
   description = "Nombre de la Lambda get-dynamodb-tenant-by-domain"
   value       = module.get_dynamodb_tenant_by_domain.lambda_name
-}
-
-output "api_tenants_url" {
-  description = "URL base del API pública de tenants (<url>/tenants/by-domain?domain=)"
-  value       = aws_api_gateway_stage.tenants.invoke_url
 }
