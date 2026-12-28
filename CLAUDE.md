@@ -6,6 +6,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Public read APIs of the storefront (customer-web): products, collections, categories and tenant by domain. TypeScript, Node.js 24, deployed with Terraform. Each Lambda lives in its own `src/<name>/` directory. They only read the `ctv-tbl-<entity>-read-<env>` tables, which are written by the EventBridge consumers in `lambda-event-rule-v1`.
 
+## Deprecated
+
+This repository is being retired: do not add functions here. The `_` prefix in `src/`, `terraform/` and `test/` marks a deprecated Lambda. The deployed names have no prefix (`ctv-lambda-get-dynamodb-*-<env>-01`): renaming them would recreate the Lambdas and break the `/store` routes, which find them by name.
+
+| Folder | Replaced by |
+| --- | --- |
+| `_get-dynamodb-products` | `list-store-products`, `get-store-product` (`lambda-products-v1`) |
+| `_get-dynamodb-collections` | `list-store-collections`, `get-store-collection` (`lambda-collections-v1`) |
+| `_get-dynamodb-categories` | `list-store-categories` (`lambda-categories-v1`) |
+| `_get-dynamodb-tenant-by-domain` | `get-store-tenant` (`lambda-tenants-v1`) |
+| `_trigger-*` | `lambda-cognito-triggers-v1` (not deployed from here) |
+
 ## Commands
 
 Standard scripts are in `package.json`. Production deploy goes through Terraform, not `serverless deploy`: `npm run build` (bundles to `.build/<name>/`) then `npm run package` (zips each into `<name>.zip` for Terraform upload).
@@ -21,9 +33,9 @@ Four Lambda functions, each isolated under its own `src/<name>/` directory. No a
 | `get-dynamodb-categories` | `ctv-api-categories-<env>`: `GET /categories` (only those with active products) | `categories-read` |
 | `get-dynamodb-tenant-by-domain` | `ctv-api-tenants-public-<env>`: `GET /tenants/by-domain` | `tenants-read` |
 
-Each function follows the same pattern: `src/<name>/<name>.controller.ts` is the handler, `src/<name>/index.ts` re-exports it (this is what `config/functions.yml` and `esbuild.config.js` reference), and DynamoDB access lives in `repositories/`.
+Each function follows the same pattern: `src/_<name>/<name>.controller.ts` is the handler, `src/_<name>/index.ts` re-exports it (this is what `config/functions.yml` and `esbuild.config.js` reference), and DynamoDB access lives in `repositories/`.
 
-The code under `src/trigger-*` is leftover: the Cognito triggers are deployed by `lambda-cognito-triggers-v1`.
+The code under `src/_trigger-*` is leftover: the Cognito triggers are deployed by `lambda-cognito-triggers-v1`.
 
 Other key files:
 
@@ -38,7 +50,7 @@ The `terraform/` directory manages the AWS resources. The primary deploy path fo
 
 - **`terraform/main.tf`** — root module; instantiates the get-dynamodb child modules
 - **`terraform/event-rules-removed.tf`** — `removed { destroy = false }` blocks: the 4 EventBridge consumers (`event-rule-*`) left this state without being destroyed and are managed by `lambda-event-rule-v1`. Keep these blocks until every environment has applied them.
-- **`terraform/cognito-triggers-removed.tf`** — `removed { destroy = false }` blocks: the Cognito user pool and the 4 Cognito triggers (pre-signup, post-confirmation, post-authentication, pre-token) left this state without being destroyed and are managed by `lambda-cognito-triggers-v1`. Keep these blocks; never re-add the user pool here. The trigger code under `src/trigger-*` is no longer deployed from this repo and is removed in the phase 3 cleanup.
+- **`terraform/cognito-triggers-removed.tf`** — `removed { destroy = false }` blocks: the Cognito user pool and the 4 Cognito triggers (pre-signup, post-confirmation, post-authentication, pre-token) left this state without being destroyed and are managed by `lambda-cognito-triggers-v1`. Keep these blocks; never re-add the user pool here. The trigger code under `src/_trigger-*` is no longer deployed from this repo and is removed in the phase 3 cleanup.
 - **`terraform/<module>/`** — each child module defines the Lambda function and its log group; the APIs and their invoke permissions are in `terraform/api-gateway*.tf`
 
 Lambda role ARN is read from SSM (`data.aws_ssm_parameter.lambda_role_arn`).
@@ -62,5 +74,5 @@ Lambda role ARN is read from SSM (`data.aws_ssm_parameter.lambda_role_arn`).
 - All source files go under `src/`
 - Tests live under `test/` and must match `**/*.test.ts`
 - Prefix unused Lambda parameters with `_` (e.g. `_event`) to satisfy TypeScript strict mode
-- Adding a new Lambda: create `src/<name>/index.ts` + handler file, add an entry to `config/functions.yml`, and add a new Terraform child module under `terraform/<name>/`
+- Do not add Lambdas here: new ones go in the repository of their module
 - Stage is set via `--stage` flag (Serverless) or `var.environment` (Terraform); defaults to `dev`

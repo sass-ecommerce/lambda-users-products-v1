@@ -1,7 +1,7 @@
 import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { APIGatewayProxyEvent } from 'aws-lambda';
-import { dynamodbCollections } from '../../src/get-dynamodb-collections';
-import { dynamodbProducts } from '../../src/get-dynamodb-products';
+import { dynamodbCollections } from '../../src/_get-dynamodb-collections';
+import { dynamodbProducts } from '../../src/_get-dynamodb-products';
 
 const send = jest.spyOn(DynamoDBDocumentClient.prototype, 'send');
 

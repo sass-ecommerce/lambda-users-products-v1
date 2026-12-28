@@ -1,9 +1,9 @@
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { APIGatewayProxyEvent, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
-import { dynamodbCategories } from '../../src/get-dynamodb-categories';
-import { dynamodbCollections } from '../../src/get-dynamodb-collections';
-import { dynamodbProducts } from '../../src/get-dynamodb-products';
-import { dynamodbTenantByDomain } from '../../src/get-dynamodb-tenant-by-domain';
+import { dynamodbCategories } from '../../src/_get-dynamodb-categories';
+import { dynamodbCollections } from '../../src/_get-dynamodb-collections';
+import { dynamodbProducts } from '../../src/_get-dynamodb-products';
+import { dynamodbTenantByDomain } from '../../src/_get-dynamodb-tenant-by-domain';
 import { categoryItem, collectionItem, productItem, tenantItem } from './read-items';
 
 // Qué responde la API pública (la usa customer-web) con los ítems que guarda

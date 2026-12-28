@@ -12,8 +12,8 @@ module "lambda" {
   runtime            = "nodejs24.x"
   handler            = "index.dynamodbTenantByDomain"
   role_arn           = var.role_arn
-  filename           = "${path.module}/../../get-dynamodb-tenant-by-domain.zip"
-  source_code_hash   = filebase64sha256("${path.module}/../../get-dynamodb-tenant-by-domain.zip")
+  filename           = "${path.module}/../../_get-dynamodb-tenant-by-domain.zip"
+  source_code_hash   = filebase64sha256("${path.module}/../../_get-dynamodb-tenant-by-domain.zip")
   log_retention_days = 7
 
   environment_variables = {

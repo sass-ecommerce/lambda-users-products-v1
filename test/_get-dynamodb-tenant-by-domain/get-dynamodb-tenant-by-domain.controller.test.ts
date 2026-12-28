@@ -3,7 +3,7 @@ import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import {
   dynamodbTenantByDomain,
   normalizeDomain,
-} from '../../src/get-dynamodb-tenant-by-domain/get-dynamodb-tenant-by-domain.controller';
+} from '../../src/_get-dynamodb-tenant-by-domain/get-dynamodb-tenant-by-domain.controller';
 
 const call = async (query: Record<string, string> | null) => {
   const result = (await dynamodbTenantByDomain({

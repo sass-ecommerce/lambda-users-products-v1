@@ -1,7 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { dynamodbCategories } from '../../src/get-dynamodb-categories/get-dynamodb-categories.controller';
-import { toStoreCategories } from '../../src/get-dynamodb-categories/services/list-categories.service';
+import { dynamodbCategories } from '../../src/_get-dynamodb-categories/get-dynamodb-categories.controller';
+import { toStoreCategories } from '../../src/_get-dynamodb-categories/services/list-categories.service';
 
 const request = (query: Record<string, string> | null) =>
   ({ queryStringParameters: query }) as unknown as APIGatewayProxyEvent;

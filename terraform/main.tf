@@ -1,5 +1,5 @@
 module "get_dynamodb_products" {
-  source = "./get-dynamodb-products"
+  source = "./_get-dynamodb-products"
 
   project    = local.project
   role_arn   = data.aws_ssm_parameter.lambda_role_arn.value
@@ -9,7 +9,7 @@ module "get_dynamodb_products" {
 }
 
 module "get_dynamodb_collections" {
-  source = "./get-dynamodb-collections"
+  source = "./_get-dynamodb-collections"
 
   project    = local.project
   role_arn   = data.aws_ssm_parameter.lambda_role_arn.value
@@ -19,7 +19,7 @@ module "get_dynamodb_collections" {
 }
 
 module "get_dynamodb_categories" {
-  source = "./get-dynamodb-categories"
+  source = "./_get-dynamodb-categories"
 
   project    = local.project
   role_arn   = data.aws_ssm_parameter.lambda_role_arn.value
@@ -29,7 +29,7 @@ module "get_dynamodb_categories" {
 }
 
 module "get_dynamodb_tenant_by_domain" {
-  source = "./get-dynamodb-tenant-by-domain"
+  source = "./_get-dynamodb-tenant-by-domain"
 
   project    = local.project
   role_arn   = data.aws_ssm_parameter.lambda_role_arn.value

@@ -1,5 +1,5 @@
 userPostConfirmation:
-  handler: src/trigger-post-confirmation/index.postConfirmation
+  handler: src/_trigger-post-confirmation/index.postConfirmation
   description: Cognito Post Confirmation trigger — registers the user after email/phone verification
   events:
     - httpApi:
@@ -7,7 +7,7 @@ userPostConfirmation:
         method: post
 
 preToken:
-  handler: src/trigger-pre-token/index.preToken
+  handler: src/_trigger-pre-token/index.preToken
   description: Cognito Pre Token Generation V2 trigger — adds custom claims to the access token
   events:
     - httpApi:
@@ -15,7 +15,7 @@ preToken:
         method: post
 
 preSignUp:
-  handler: src/trigger-pre-signup/index.preSignUp
+  handler: src/_trigger-pre-signup/index.preSignUp
   description: Cognito Pre Sign-up trigger — links a Google sign-in to an existing native account with the same email
   events:
     - httpApi:
@@ -23,7 +23,7 @@ preSignUp:
         method: post
 
 postAuthentication:
-  handler: src/trigger-post-authentication/index.postAuthentication
+  handler: src/_trigger-post-authentication/index.postAuthentication
   description: Cognito Post Authentication trigger — syncs a new Google user to the backend on their first login
   events:
     - httpApi:
@@ -31,7 +31,7 @@ postAuthentication:
         method: post
 
 dynamodbProducts:
-  handler: src/get-dynamodb-products/index.dynamodbProducts
+  handler: src/_get-dynamodb-products/index.dynamodbProducts
   description: HTTP GET handler — reads products from DynamoDB by id or tenantId
   events:
     - httpApi:
@@ -42,7 +42,7 @@ dynamodbProducts:
         method: get
 
 dynamodbCollections:
-  handler: src/get-dynamodb-collections/index.dynamodbCollections
+  handler: src/_get-dynamodb-collections/index.dynamodbCollections
   description: HTTP GET handler — reads collections from DynamoDB by id or tenantId
   events:
     - httpApi:
@@ -53,7 +53,7 @@ dynamodbCollections:
         method: get
 
 dynamodbCategories:
-  handler: src/get-dynamodb-categories/index.dynamodbCategories
+  handler: src/_get-dynamodb-categories/index.dynamodbCategories
   description: HTTP GET handler — lists a tenant's categories with active products from DynamoDB
   events:
     - httpApi:
@@ -61,7 +61,7 @@ dynamodbCategories:
         method: get
 
 dynamodbTenantByDomain:
-  handler: src/get-dynamodb-tenant-by-domain/index.dynamodbTenantByDomain
+  handler: src/_get-dynamodb-tenant-by-domain/index.dynamodbTenantByDomain
   description: HTTP GET handler — resolves a store by its domain (public)
   events:
     - httpApi:
