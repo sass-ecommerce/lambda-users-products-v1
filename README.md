@@ -1,69 +1,26 @@
-<!--
-title: 'AWS Simple HTTP Endpoint example in NodeJS'
-description: 'This template demonstrates how to make a simple HTTP API with Node.js running on AWS Lambda and API Gateway using the Serverless Framework.'
-layout: Doc
-framework: v4
-platform: AWS
-language: nodeJS
-authorLink: 'https://github.com/serverless'
-authorName: 'Serverless, Inc.'
-authorAvatar: 'https://avatars1.githubusercontent.com/u/13742415?s=200&v=4'
--->
+# lambda-users-products-v1 (deprecado)
 
-# Serverless Framework Node HTTP API on AWS
+Este repositorio ya no tiene Lambdas. Cada una se mudó al repositorio de su módulo:
 
-This template demonstrates how to make a simple HTTP API with Node.js running on AWS Lambda and API Gateway using the Serverless Framework.
+| Antes | Ahora |
+| --- | --- |
+| `get-dynamodb-products` | `list-store-products` y `get-store-product`, en `lambda-products-v1` |
+| `get-dynamodb-collections` | `list-store-collections` y `get-store-collection`, en `lambda-collections-v1` |
+| `get-dynamodb-categories` | `list-store-categories`, en `lambda-categories-v1` |
+| `get-dynamodb-tenant-by-domain` | `get-store-tenant`, en `lambda-tenants-v1` |
+| `event-rule-*` | `lambda-event-rule-v1` |
+| `trigger-*` (Cognito) y la configuración del user pool | `lambda-cognito-triggers-v1` |
+| APIs públicas | rutas `/store` de `ctv-infrastructure-api-01` |
 
-This template does not include any kind of persistence (database). For more advanced examples, check out the [serverless/examples repository](https://github.com/serverless/examples/) which includes Typescript, Mongo, DynamoDB and other examples.
+## Por qué sigue existiendo
 
-## Usage
+En prod, el state de Terraform de este repositorio todavía tiene el **user pool de Cognito**, sus 4 triggers y `event-rule-products`. Los bloques `removed` de `terraform/` los sueltan sin borrarlos cuando este código llegue a `main`.
 
-### Deployment
+**No ejecutar `terraform destroy` ni borrar esos bloques antes de eso:** se perderían los usuarios de prod.
 
-In order to deploy the example, you need to run the following command:
+Orden para prod:
 
-```
-serverless deploy
-```
-
-After running deploy, you should see output similar to:
-
-```
-Deploying "serverless-http-api" to stage "dev" (us-east-1)
-
-✔ Service deployed to stack serverless-http-api-dev (91s)
-
-endpoint: GET - https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/
-functions:
-  hello: serverless-http-api-dev-hello (1.6 kB)
-```
-
-_Note_: In current form, after deployment, your API is public and can be invoked by anyone. For production deployments, you might want to configure an authorizer. For details on how to do that, refer to [HTTP API (API Gateway V2) event docs](https://www.serverless.com/framework/docs/providers/aws/events/http-api).
-
-### Invocation
-
-After successful deployment, you can call the created application via HTTP:
-
-```
-curl https://xxxxxxx.execute-api.us-east-1.amazonaws.com/
-```
-
-Which should result in response similar to:
-
-```json
-{ "message": "Go Serverless v4! Your function executed successfully!" }
-```
-
-### Local development
-
-The easiest way to develop and test your function is to use the `dev` command:
-
-```
-serverless dev
-```
-
-This will start a local emulator of AWS Lambda and tunnel your requests to and from AWS Lambda, allowing you to interact with your function as if it were running in the cloud.
-
-Now you can invoke the function as before, but this time the function will be executed locally. Now you can develop your function locally, invoke it, and see the results immediately without having to re-deploy.
-
-When you are done developing, don't forget to run `serverless deploy` to deploy the function to the cloud.
+1. `ctv-infraestructura-aws`.
+2. Este repositorio a `main`. El plan debe soltar (no destruir) el user pool, los triggers y `event-rule-products`; solo destruye `get-dynamodb-products`, `trigger-products-upload` y su API.
+3. `lambda-cognito-triggers-v1` y `lambda-event-rule-v1`, que los adoptan con `import`.
+4. Archivar este repositorio.
